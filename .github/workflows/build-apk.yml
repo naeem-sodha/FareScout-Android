@@ -1,9 +1,9 @@
-name: Build FareScout 6.7.1 APK
+name: Build FareScout 6.8.0 APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, v671-build ]
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Reconstruct FareScout 6.7.1 source
+      - name: Reconstruct Android base
         run: |
           {
             head -c 9000 buildsrc671c/src.b64.part00
@@ -32,16 +32,30 @@ jobs:
             cat buildsrc671c/src.b64.part07
             cat buildsrc671c/src.b64.part08
             cat buildsrc671c/src.b64.part09
-          } > farescout-671-source.b64
-          test "$(wc -c < farescout-671-source.b64)" -eq 85908
-          base64 --decode farescout-671-source.b64 > farescout-671-source.zip
-          test "$(wc -c < farescout-671-source.zip)" -eq 64429
+          } > farescout-base.b64
+          base64 --decode farescout-base.b64 > farescout-base.zip
           mkdir -p android
-          unzip -q farescout-671-source.zip -d android
+          unzip -q farescout-base.zip -d android
           test -f android/settings.gradle
           test -f android/app/build.gradle
-          grep -q "versionCode 671" android/app/build.gradle
-          grep -q "searchFlights" android/app/src/main/java/com/farescout/mobile/MainActivity.java
+
+      - name: Apply FareScout 6.8.0 upgrade
+        run: |
+          cp overrides/app/build.gradle android/app/build.gradle
+          cp overrides/app/src/main/java/com/farescout/mobile/MainActivity.java android/app/src/main/java/com/farescout/mobile/MainActivity.java
+          cp overrides/app/src/main/assets/index.html android/app/src/main/assets/index.html
+          cp overrides/app/src/main/assets/flights.html android/app/src/main/assets/flights.html
+          cp overrides/app/src/main/assets/stay-mobile.js android/app/src/main/assets/stay-mobile.js
+          cp overrides/app/src/main/assets/flight-mobile.js android/app/src/main/assets/flight-mobile.js
+          cp overrides/app/src/main/assets/stay-mobile.css android/app/src/main/assets/stay-mobile.css
+          mkdir -p android/app/src/main/assets/icons android/app/src/main/res/drawable
+          cp overrides/app/src/main/assets/icons/farescout-logo.svg android/app/src/main/assets/icons/farescout-logo.svg
+          rm -f android/app/src/main/res/drawable/farescout_icon.png
+          cp overrides/app/src/main/res/drawable/farescout_icon.xml android/app/src/main/res/drawable/farescout_icon.xml
+          grep -q "versionCode 680" android/app/build.gradle
+          grep -q "searchFlightsNative" android/app/src/main/java/com/farescout/mobile/MainActivity.java
+          grep -q "location.href='flights.html'" android/app/src/main/assets/stay-mobile.js
+          test -f android/app/src/main/assets/flights.html
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -68,13 +82,13 @@ jobs:
       - name: Verify and prepare APK
         run: |
           test -f android/app/build/outputs/apk/debug/app-debug.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.7.1-Android.apk
-          ls -lh FareScout-6.7.1-Android.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.8.0-Android.apk
+          ls -lh FareScout-6.8.0-Android.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FareScout-6.7.1-Android-APK
-          path: FareScout-6.7.1-Android.apk
+          name: FareScout-6.8.0-Android-APK
+          path: FareScout-6.8.0-Android.apk
           if-no-files-found: error
           retention-days: 30

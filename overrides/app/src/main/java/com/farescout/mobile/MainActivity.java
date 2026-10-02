@@ -60,8 +60,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(238, 243, 248));
-        getWindow().setNavigationBarColor(Color.rgb(238, 243, 248));
+        getWindow().setStatusBarColor(Color.rgb(7, 26, 61));
+        getWindow().setNavigationBarColor(Color.rgb(7, 26, 61));
 
         webView = new WebView(this);
         setContentView(webView);
@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
         HttpURLConnection c=null;
         try{
             c=(HttpURLConnection)new URL(urlString).openConnection(); c.setRequestMethod("POST"); c.setConnectTimeout(timeoutMs); c.setReadTimeout(timeoutMs); c.setDoOutput(true);
-            c.setRequestProperty("Accept","application/json"); c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("X-Api-Key",apiKey); c.setRequestProperty("User-Agent","FareScout-Android/6.8.0");
+            c.setRequestProperty("Accept","application/json"); c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("X-Api-Key",apiKey); c.setRequestProperty("User-Agent","FareScout-Android/6.9.0");
             byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8); c.getOutputStream().write(bytes);
             int code=c.getResponseCode(); InputStream is=code>=200&&code<300?c.getInputStream():c.getErrorStream(); String text=readAll(is);
             if(code<200||code>=300){String msg=text;try{JSONObject e=new JSONObject(text);msg=first(nestedString(e,"error","message"),e.optString("message",""),e.optString("error",""),"Provider returned HTTP "+code);}catch(Exception ignored){} throw new Exception("HTTP "+code+": "+msg);}

@@ -21,7 +21,21 @@ jobs:
 
       - name: Reconstruct FareScout 6.7.1 source
         run: |
-          cat buildsrc671c/src.b64.part* | base64 --decode > farescout-671-source.zip
+          {
+            head -c 9000 buildsrc671c/src.b64.part00
+            cat buildsrc671c/src.b64.part01
+            head -c 9000 buildsrc671c/src.b64.part02
+            cat buildsrc671c/src.b64.part03
+            cat buildsrc671c/src.b64.part04
+            cat buildsrc671c/src.b64.part05
+            cat buildsrc671c/src.b64.part06
+            cat buildsrc671c/src.b64.part07
+            cat buildsrc671c/src.b64.part08
+            cat buildsrc671c/src.b64.part09
+          } > farescout-671-source.b64
+          test "$(wc -c < farescout-671-source.b64)" -eq 85908
+          base64 --decode farescout-671-source.b64 > farescout-671-source.zip
+          test "$(wc -c < farescout-671-source.zip)" -eq 64431
           mkdir -p android
           unzip -q farescout-671-source.zip -d android
           test -f android/settings.gradle

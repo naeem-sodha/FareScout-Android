@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef3f8">
+<title>FareScout</title>
+<meta name="description" content="FareScout mobile app for fast flight and Singapore stay discovery.">
+<link rel="icon" href="icons/farescout-192.png">
+<link rel="stylesheet" href="stay-mobile.css?v=6.7.1">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="brand brand-button" id="homeBtn" type="button" aria-label="FareScout home">
+      <img class="brand-logo" src="icons/farescout-192.png" alt="FareScout logo">
+      <span>Fare<b>Scout</b></span>
+    </button>
+    <div class="top-actions">
+      <span class="top-status" id="topStatus">READY</span>
+      <button id="openSettings" class="icon-btn" type="button" aria-label="Open API settings">⚙</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="module-switch soft-card" aria-label="FareScout tools">
+      <button id="switchFlights" class="active" type="button"><span>✈</span><b>Flights</b><small>Find cheapest fares</small></button>
+      <button id="switchStays" type="button"><span>▣</span><b>Stays</b><small>Hotels & hostels</small></button>
+    </section>
+
+    <section class="hero-card soft-card">
+      <div class="eyebrow"><span class="pulse"></span><span id="heroEyebrow">Flight discovery</span></div>
+      <h1 id="heroTitle">Find the <span>cheapest flight</span> without opening ten tabs.</h1>
+      <p id="heroCopy">Search exact dates fast or scan multiple dates from India to Singapore with your own Ignav API key.</p>
+      <div class="hero-stats">
+        <div><b id="heroPrimaryStatus">Ready</b><span>live API</span></div>
+        <div><b id="heroMode">FAST</b><span>search mode</span></div>
+        <div><b id="heroTarget">SIN</b><span>Singapore first</span></div>
+      </div>
+    </section>
+
+    <section id="flightPanel" class="search-card soft-card">
+      <div class="search-title-row">
+        <div><span class="kicker">FLIGHTS</span><h2>Cheapest fare search</h2></div>
+        <span class="mode-pill" id="flightModePill">EXACT · FAST</span>
+      </div>
+
+      <div class="trip-toggle soft-inset" role="group" aria-label="Trip type">
+        <button id="roundTripBtn" class="active" type="button">Round trip</button>
+        <button id="oneWayBtn" type="button">One way</button>
+      </div>
+
+      <div class="route-stack">
+        <div class="field route-field">
+          <label for="flightOrigin">From</label>
+          <div class="input-wrap"><span>✈</span><input id="flightOrigin" value="Mumbai (BOM)" autocomplete="off"><button id="swapRoute" type="button" aria-label="Swap route">⇅</button></div>
+          <div class="area-chips origin-chips">
+            <button type="button" data-origin="INDIA">India-wide</button>
+            <button type="button" data-origin="Mumbai (BOM)" class="active">Mumbai</button>
+            <button type="button" data-origin="Ahmedabad (AMD)">Ahmedabad</button>
+            <button type="button" data-origin="Delhi (DEL)">Delhi</button>
+            <button type="button" data-origin="Bengaluru (BLR)">Bengaluru</button>
+          </div>
+        </div>
+        <div class="field route-field">
+          <label for="flightDestination">To</label>
+          <div class="input-wrap"><span>⌖</span><input id="flightDestination" value="Singapore (SIN)" autocomplete="off"><button id="clearFlightDest" type="button" aria-label="Clear destination">×</button></div>
+        </div>
+      </div>
+
+      <div class="date-grid">
+        <div class="field"><label for="flightDepart">Departure</label><input id="flightDepart" class="control" type="date"></div>
+        <div class="field" id="returnField"><label for="flightReturn">Return</label><input id="flightReturn" class="control" type="date"></div>
+      </div>
+
+      <div class="option-grid">
+        <div class="field"><label for="flightScanMode">Search mode</label><select id="flightScanMode" class="control"><option value="exact" selected>Exact dates · fastest</option><option value="smart30">Smart 30-day scan</option><option value="deep90">Deep 90-day scan</option></select></div>
+        <div class="field"><label for="flightAdults">Travellers</label><select id="flightAdults" class="control"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option></select></div>
+      </div>
+
+      <div class="option-grid">
+        <div class="field"><label for="flightCabin">Cabin</label><select id="flightCabin" class="control"><option value="economy" selected>Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First</option></select></div>
+        <div class="field"><label>Preferences</label><div class="toggle-row soft-inset"><label class="check-pill"><input id="flightDirect" type="checkbox"><span>Direct only</span></label><label class="check-pill"><input id="flightBags" type="checkbox"><span>Checked bag</span></label></div></div>
+      </div>
+
+      <button id="flightSearchBtn" class="search-btn" type="button"><span class="btn-icon">⌕</span><span><b>Search live fares</b><small id="flightSearchHint">Exact dates · fastest response</small></span><span class="arrow">→</span></button>
+
+      <div class="quick-compare">
+        <div class="compare-head"><div><span class="kicker">INSTANT COMPARE</span><h3>Open exact search elsewhere</h3></div><button id="refreshFlightLinks" class="text-btn" type="button">Refresh</button></div>
+        <div class="provider-grid">
+          <a id="googleFlights" target="_blank" rel="noopener"><span class="provider-dot p4">G</span><span><b>Google Flights</b><small>Exact route & dates</small></span><i>↗</i></a>
+          <a id="skyscanner" target="_blank" rel="noopener"><span class="provider-dot p5">S</span><span><b>Skyscanner</b><small>Compare booking sites</small></span><i>↗</i></a>
+          <a id="kayak" target="_blank" rel="noopener"><span class="provider-dot p6">K</span><span><b>KAYAK</b><small>Fare comparison</small></span><i>↗</i></a>
+          <a id="kiwi" target="_blank" rel="noopener"><span class="provider-dot p7">K</span><span><b>Kiwi</b><small>Alternative itineraries</small></span><i>↗</i></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="stayPanel" class="search-card soft-card hidden">
+      <div class="search-title-row"><div><span class="kicker">STAYS</span><h2>Singapore stay search</h2></div><span class="mode-pill">FAST MODE</span></div>
+      <div class="field destination-field">
+        <label for="destination">Destination</label>
+        <div class="input-wrap"><span>🇸🇬</span><input id="destination" value="Singapore" autocomplete="off"><button id="clearDest" type="button">×</button></div>
+        <div class="area-chips"><button type="button" data-area="Singapore" class="active">All Singapore</button><button type="button" data-area="Little India, Singapore">Little India</button><button type="button" data-area="Lavender, Singapore">Lavender</button><button type="button" data-area="Bugis, Singapore">Bugis</button><button type="button" data-area="Chinatown, Singapore">Chinatown</button></div>
+      </div>
+      <div class="date-grid"><div class="field"><label for="checkin">Check-in</label><input id="checkin" class="control" type="date"></div><div class="field"><label for="checkout">Check-out</label><input id="checkout" class="control" type="date"></div></div>
+      <div class="duration-row"><button type="button" data-nights="3">3N</button><button type="button" data-nights="5">5N</button><button type="button" data-nights="7">7N</button><button type="button" data-nights="10">10N</button><button type="button" data-nights="14">14N</button></div>
+      <div class="option-grid"><div class="field"><label for="adults">Guests</label><select class="control" id="adults"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option></select></div><div class="field"><label for="scanDepth">Search depth</label><select class="control" id="scanDepth"><option value="25" selected>Fast · 25 stays</option><option value="50">Balanced · 50</option><option value="80">Deep · 80</option></select></div></div>
+      <button id="staySearchBtn" class="search-btn" type="button"><span class="btn-icon">⌕</span><span><b>Find cheapest stays</b><small id="staySearchHint">25 stays · Singapore</small></span><span class="arrow">→</span></button>
+      <div class="quick-compare"><div class="compare-head"><div><span class="kicker">INSTANT COMPARE</span><h3>No API wait</h3></div><button id="refreshStayLinks" class="text-btn" type="button">Refresh</button></div><div class="provider-grid"><a id="booking" target="_blank" rel="noopener"><span class="provider-dot p1">B</span><span><b>Booking.com</b><small>Sort by price</small></span><i>↗</i></a><a id="hostelworld" target="_blank" rel="noopener"><span class="provider-dot p2">H</span><span><b>Hostelworld</b><small>Dorms & hostels</small></span><i>↗</i></a><a id="agoda" target="_blank" rel="noopener"><span class="provider-dot p3">A</span><span><b>Agoda</b><small>Asia deals</small></span><i>↗</i></a><a id="google" target="_blank" rel="noopener"><span class="provider-dot p4">G</span><span><b>Google Hotels</b><small>Compare sources</small></span><i>↗</i></a></div></div>
+    </section>
+
+    <section id="flightResultsSection" class="results-section">
+      <div class="section-head"><div><span class="kicker">FLIGHT RESULTS</span><h2>Cheapest fares</h2><p id="flightResultMeta">Run a flight search to see live fares.</p></div></div>
+      <div id="flightSummary" class="summary-grid hidden"></div>
+      <div id="flightResults" class="results-grid"><div class="empty-state soft-inset"><div class="empty-icon">✈</div><strong>Flights are ready.</strong><span>Add your Ignav key in Settings, choose dates, and search.</span></div></div>
+    </section>
+
+    <section id="stayResultsSection" class="results-section hidden">
+      <div class="section-head"><div><span class="kicker">STAY RESULTS</span><h2>Cheapest stays</h2><p id="stayResultMeta">Run a stay search to see live prices.</p></div><button id="filterBtn" class="small-soft-btn hidden" type="button">Filters</button></div>
+      <div id="staySummary" class="summary-grid hidden"></div>
+      <div id="stayResults" class="results-grid"><div class="empty-state soft-inset"><div class="empty-icon">⌂</div><strong>Stay Scout is ready.</strong><span>Add your StayAPI key in Settings, choose dates, and search.</span></div></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button id="navFlights" class="active" type="button"><span>✈</span><b>Flights</b></button>
+    <button id="navStays" type="button"><span>⌂</span><b>Stays</b></button>
+    <button id="bottomSearch" type="button"><span>⌕</span><b>Search</b></button>
+    <button id="bottomSettings" type="button"><span>⚙</span><b>Settings</b></button>
+  </nav>
+</div>
+
+<div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+<aside id="settingsSheet" class="sheet" aria-hidden="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head"><div><span class="kicker">SETTINGS</span><h2>API connections</h2></div><button id="closeSettings" class="icon-btn" type="button">×</button></div>
+  <div class="settings-tabs soft-inset"><button id="settingsFlightTab" class="active" type="button">✈ Flights</button><button id="settingsStayTab" type="button">⌂ Stays</button></div>
+
+  <div id="flightSettingsPane">
+    <div class="api-status-card soft-inset"><span class="status-dot" id="ignavDot"></span><div><b id="ignavStatusText">Checking Ignav…</b><small id="ignavUsageText">Key stays encrypted on this phone.</small></div></div>
+    <div class="field"><label for="ignavKey">Ignav API key</label><div class="key-input"><input id="ignavKey" type="password" placeholder="Paste Ignav key" autocomplete="off" spellcheck="false"><button data-toggle-key="ignavKey" type="button">Show</button></div><small class="help">Used only by the native Android layer for live fare searches. The key is encrypted with Android Keystore.</small></div>
+    <div class="sheet-actions"><button id="saveIgnavKey" class="search-btn compact-btn" type="button"><span>Save Ignav key</span><span>→</span></button><button id="testIgnav" class="secondary-btn" type="button">Test connection</button></div>
+    <div id="ignavMessage" class="settings-message"></div>
+  </div>
+
+  <div id="staySettingsPane" class="hidden">
+    <div class="api-status-card soft-inset"><span class="status-dot" id="stayDot"></span><div><b id="stayStatusText">Checking StayAPI…</b><small id="stayUsageText">Key stays encrypted on this phone.</small></div></div>
+    <div class="field"><label for="stayApiKey">StayAPI key</label><div class="key-input"><input id="stayApiKey" type="password" placeholder="Paste StayAPI key" autocomplete="off" spellcheck="false"><button data-toggle-key="stayApiKey" type="button">Show</button></div><small class="help">Used for live hotel / hostel pricing. The key is encrypted with Android Keystore.</small></div>
+    <div class="sheet-actions"><button id="saveStayKey" class="search-btn compact-btn" type="button"><span>Save StayAPI key</span><span>→</span></button><button id="testStay" class="secondary-btn" type="button">Test connection</button></div>
+    <div id="stayMessage" class="settings-message"></div>
+  </div>
+  <div class="privacy-note"><b>Private by design:</b> API keys are encrypted with Android Keystore and are not stored inside the HTML/JavaScript files.</div>
+</aside>
+
+<aside id="filterSheet" class="sheet mini-sheet" aria-hidden="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head"><div><span class="kicker">FILTER</span><h2>Refine stays</h2></div><button id="closeFilters" class="icon-btn" type="button">×</button></div>
+  <div class="option-grid one-mobile"><div class="field"><label for="sort">Sort</label><select class="control" id="sort"><option value="total">Lowest total</option><option value="nightly">Lowest nightly</option><option value="rating">Best rating</option><option value="distance">Closest to centre</option></select></div><div class="field"><label for="type">Stay type</label><select class="control" id="type"><option value="all">All stays</option><option value="hostel">Hostel / dorm / capsule</option><option value="stay">Hotel / other</option></select></div><div class="field"><label for="cancel">Cancellation</label><select class="control" id="cancel"><option value="all">Any</option><option value="free">Free cancellation</option></select></div></div>
+</aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="stay-mobile.js?v=6.7.1" defer></script>
+</body>
+</html>

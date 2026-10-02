@@ -1,9 +1,9 @@
-name: Build FareScout APK
+name: Build FareScout 6.7.1 APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ v671-build ]
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -19,13 +19,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Reconstruct Android source
+      - name: Reconstruct FareScout 6.7.1 source
         run: |
-          cat buildsrc/src.b64.part* | base64 --decode > farescout-source.zip
+          {
+            head -c 9000 buildsrc671c/src.b64.part00
+            cat buildsrc671c/src.b64.part01
+            head -c 9000 buildsrc671c/src.b64.part02
+            cat buildsrc671c/src.b64.part03
+            cat buildsrc671c/src.b64.part04
+            cat buildsrc671c/src.b64.part05
+            cat buildsrc671c/src.b64.part06
+            cat buildsrc671c/src.b64.part07
+            cat buildsrc671c/src.b64.part08
+            cat buildsrc671c/src.b64.part09
+          } > farescout-671-source.b64
+          test "$(wc -c < farescout-671-source.b64)" -eq 85908
+          base64 --decode farescout-671-source.b64 > farescout-671-source.zip
+          test "$(wc -c < farescout-671-source.zip)" -eq 64431
           mkdir -p android
-          unzip -q farescout-source.zip -d android
+          unzip -q farescout-671-source.zip -d android
           test -f android/settings.gradle
           test -f android/app/build.gradle
+          grep -q "versionCode 671" android/app/build.gradle
+          grep -q "searchFlights" android/app/src/main/java/com/farescout/mobile/MainActivity.java
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -45,17 +61,20 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Build installable debug APK
+      - name: Build installable APK
         working-directory: android
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.7.0-Android.apk
+      - name: Verify and prepare APK
+        run: |
+          test -f android/app/build/outputs/apk/debug/app-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.7.1-Android.apk
+          ls -lh FareScout-6.7.1-Android.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FareScout-Android-APK
-          path: FareScout-6.7.0-Android.apk
+          name: FareScout-6.7.1-Android-APK
+          path: FareScout-6.7.1-Android.apk
           if-no-files-found: error
           retention-days: 30

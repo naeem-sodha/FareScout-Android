@@ -1,0 +1,4 @@
+FareScout Android 6.7.1 build trigger
+Flights: enabled
+Stays: enabled
+Launcher icon: FareScout flight mark

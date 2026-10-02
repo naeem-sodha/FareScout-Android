@@ -35,7 +35,7 @@ jobs:
           } > farescout-671-source.b64
           test "$(wc -c < farescout-671-source.b64)" -eq 85908
           base64 --decode farescout-671-source.b64 > farescout-671-source.zip
-          test "$(wc -c < farescout-671-source.zip)" -eq 64431
+          test "$(wc -c < farescout-671-source.zip)" -eq 64429
           mkdir -p android
           unzip -q farescout-671-source.zip -d android
           test -f android/settings.gradle

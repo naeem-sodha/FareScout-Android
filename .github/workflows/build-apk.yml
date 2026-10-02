@@ -1,4 +1,4 @@
-name: Build FareScout 6.8.0 APK
+name: Build FareScout 6.9.0 APK
 
 on:
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
           test -f android/settings.gradle
           test -f android/app/build.gradle
 
-      - name: Apply FareScout 6.8.0 upgrade
+      - name: Apply FareScout 6.9.0 redesign
         run: |
           cp overrides/app/build.gradle android/app/build.gradle
           cp overrides/app/src/main/java/com/farescout/mobile/MainActivity.java android/app/src/main/java/com/farescout/mobile/MainActivity.java
@@ -52,7 +52,10 @@ jobs:
           cp overrides/app/src/main/assets/icons/farescout-logo.svg android/app/src/main/assets/icons/farescout-logo.svg
           rm -f android/app/src/main/res/drawable/farescout_icon.png
           cp overrides/app/src/main/res/drawable/farescout_icon.xml android/app/src/main/res/drawable/farescout_icon.xml
-          grep -q "versionCode 680" android/app/build.gradle
+          cp overrides/app/src/main/res/values/styles.xml android/app/src/main/res/values/styles.xml
+          grep -q "FareScout · Flights" android/app/src/main/assets/flights.html
+          grep -q "Stay smarter" android/app/src/main/assets/index.html
+          grep -q "versionCode 690" android/app/build.gradle
           grep -q "searchFlightsNative" android/app/src/main/java/com/farescout/mobile/MainActivity.java
           grep -q "location.href='flights.html'" android/app/src/main/assets/stay-mobile.js
           test -f android/app/src/main/assets/flights.html
@@ -82,13 +85,13 @@ jobs:
       - name: Verify and prepare APK
         run: |
           test -f android/app/build/outputs/apk/debug/app-debug.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.8.0-Android.apk
-          ls -lh FareScout-6.8.0-Android.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.9.0-Android.apk
+          ls -lh FareScout-6.9.0-Android.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FareScout-6.8.0-Android-APK
-          path: FareScout-6.8.0-Android.apk
+          name: FareScout-6.9.0-Android-APK
+          path: FareScout-6.9.0-Android.apk
           if-no-files-found: error
           retention-days: 30

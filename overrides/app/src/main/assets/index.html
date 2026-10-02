@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eef3f8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Stay Scout">
+  <title>FareScout Stay Scout Android</title>
+  <meta name="description" content="Singapore-first cheapest stay finder with live pricing, fast cached results and mobile-first Soft UI Evolution design.">
+    <link rel="icon" href="icons/farescout-logo.svg">
+  <link rel="apple-touch-icon" href="icons/farescout-logo.svg">
+  <link rel="stylesheet" href="stay-mobile.css?v=6.8.0">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="FareScout home"><img class="brand-logo" src="icons/farescout-logo.svg" alt=""><span>Fare<b>Scout</b></span></a>
+      <div class="top-actions">
+        <button id="installBtn" class="icon-btn hidden" type="button" aria-label="Install app">＋</button>
+        <button id="openSettings" class="icon-btn" type="button" aria-label="Open API settings">⚙</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="hero-card soft-card">
+        <div class="eyebrow"><span class="pulse"></span> Singapore stay discovery</div>
+        <h1>Find the <span>cheapest stay</span> without the waiting.</h1>
+        <p>Search live Singapore stays, compare dorms and hotels, and reopen recent results instantly from your phone.</p>
+        <div class="hero-stats">
+          <div><b id="heroStatus">Ready</b><span>API status</span></div>
+          <div><b>SG</b><span>Singapore first</span></div>
+          <div><b id="cacheStat">0</b><span>cached searches</span></div>
+        </div>
+      </section>
+
+      <section class="search-card soft-card" id="searchCard">
+        <div class="search-title-row">
+          <div><span class="kicker">SEARCH</span><h2>Your stay</h2></div>
+          <span class="mode-pill" id="modePill">FAST MODE</span>
+        </div>
+
+        <div class="field destination-field">
+          <label for="destination">Destination</label>
+          <div class="input-wrap"><span>🇸🇬</span><input id="destination" value="Singapore" autocomplete="off" inputmode="search"><button id="clearDest" type="button" aria-label="Clear destination">×</button></div>
+          <div class="area-chips" aria-label="Quick areas">
+            <button type="button" data-area="Singapore">All Singapore</button>
+            <button type="button" data-area="Little India, Singapore">Little India</button>
+            <button type="button" data-area="Lavender, Singapore">Lavender</button>
+            <button type="button" data-area="Bugis, Singapore">Bugis</button>
+            <button type="button" data-area="Chinatown, Singapore">Chinatown</button>
+          </div>
+        </div>
+
+        <div class="date-grid">
+          <div class="field">
+            <label for="checkin">Check-in</label>
+            <input class="control" id="checkin" type="date">
+          </div>
+          <div class="field">
+            <label for="checkout">Check-out</label>
+            <input class="control" id="checkout" type="date">
+          </div>
+        </div>
+
+        <div class="duration-row" aria-label="Quick stay length">
+          <button type="button" data-nights="3">3N</button><button type="button" data-nights="5">5N</button><button type="button" data-nights="7">7N</button><button type="button" data-nights="10">10N</button><button type="button" data-nights="14">14N</button>
+        </div>
+
+        <div class="option-grid">
+          <div class="field">
+            <label for="adults">Guests</label>
+            <select class="control" id="adults"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option></select>
+          </div>
+          <div class="field">
+            <label for="scanDepth">Search depth</label>
+            <select class="control" id="scanDepth"><option value="25" selected>Fast · 25 stays</option><option value="50">Balanced · 50</option><option value="80">Deep · 80</option></select>
+          </div>
+        </div>
+
+        <button id="searchBtn" class="search-btn" type="button"><span class="btn-icon">⌕</span><span><b>Find cheapest stays</b><small id="searchHint">Fast scan · Singapore</small></span><span class="arrow">→</span></button>
+
+        <div class="quick-compare">
+          <div class="compare-head"><div><span class="kicker">INSTANT COMPARE</span><h3>No API wait</h3></div><button id="refreshLinks" class="text-btn" type="button">Refresh</button></div>
+          <div class="provider-grid">
+            <a id="booking" target="_blank" rel="noopener"><span class="provider-dot p1">B</span><span><b>Booking.com</b><small>Sort by price</small></span><i>↗</i></a>
+            <a id="hostelworld" target="_blank" rel="noopener"><span class="provider-dot p2">H</span><span><b>Hostelworld</b><small>Dorms & hostels</small></span><i>↗</i></a>
+            <a id="agoda" target="_blank" rel="noopener"><span class="provider-dot p3">A</span><span><b>Agoda</b><small>Asia deals</small></span><i>↗</i></a>
+            <a id="google" target="_blank" rel="noopener"><span class="provider-dot p4">G</span><span><b>Google Hotels</b><small>Compare sources</small></span><i>↗</i></a>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultSection" class="results-section">
+        <div class="section-head">
+          <div><span class="kicker">RESULTS</span><h2>Cheapest stays</h2><p id="resultMeta">Run a search to see live prices.</p></div>
+          <button id="filterBtn" class="small-soft-btn hidden" type="button">Filters</button>
+        </div>
+
+        <div id="summary" class="summary-grid hidden"></div>
+        <div id="results" class="results-grid">
+          <div class="empty-state soft-inset"><div class="empty-icon">⌂</div><strong>Ready when you are.</strong><span>Choose your dates and tap “Find cheapest stays”.</span></div>
+        </div>
+      </section>
+
+      <section class="recent-section">
+        <div class="section-head compact"><div><span class="kicker">RECENT</span><h2>Instant reopen</h2></div><button id="clearRecent" class="text-btn" type="button">Clear</button></div>
+        <div id="recentList" class="recent-list"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button id="flightsInfo" type="button"><span>✈</span><b>Flights</b></button>
+      <button class="active" type="button"><span>⌂</span><b>Stays</b></button>
+      <button id="bottomSearch" type="button"><span>⌕</span><b>Search</b></button>
+      <button id="bottomSettings" type="button"><span>⚙</span><b>Settings</b></button>
+    </nav>
+  </div>
+
+  <div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+  <aside id="settingsSheet" class="sheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><div><span class="kicker">SETTINGS</span><h2>API connection</h2></div><button id="closeSettings" class="icon-btn" type="button">×</button></div>
+    <div class="api-status-card soft-inset"><span class="status-dot" id="statusDot"></span><div><b id="apiStatusText">Checking configuration…</b><small id="apiUsageText">Live key stays encrypted on this phone.</small></div></div>
+    <div class="field">
+      <label for="apiKey">StayAPI key</label>
+      <div class="key-input"><input id="apiKey" type="password" placeholder="Paste key here" autocomplete="off" spellcheck="false"><button id="toggleKey" type="button">Show</button></div>
+      <small class="help">Your key is encrypted with Android Keystore and stored only on this phone.</small>
+    </div>
+    <input id="settingsPin" type="hidden" value="">
+    <div class="sheet-actions">
+      <button id="saveKey" class="search-btn compact-btn" type="button"><span>Save API key</span><span>→</span></button>
+      <button id="testApi" class="secondary-btn" type="button">Test connection</button>
+    </div>
+    <div id="settingsMessage" class="settings-message"></div>
+    <div class="privacy-note"><b>Android app:</b> the API key is encrypted with Android Keystore and never written into the web files. Live searches are sent directly from the native app.</div>
+  </aside>
+
+  <div id="filterSheet" class="sheet mini-sheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><div><span class="kicker">FILTER</span><h2>Refine results</h2></div><button id="closeFilters" class="icon-btn" type="button">×</button></div>
+    <div class="option-grid one-mobile">
+      <div class="field"><label for="sort">Sort</label><select class="control" id="sort"><option value="total">Lowest total</option><option value="nightly">Lowest nightly</option><option value="rating">Best rating</option><option value="distance">Closest to centre</option></select></div>
+      <div class="field"><label for="type">Stay type</label><select class="control" id="type"><option value="all">All stays</option><option value="hostel">Hostel / dorm / capsule</option><option value="stay">Hotel / other</option></select></div>
+      <div class="field"><label for="cancel">Cancellation</label><select class="control" id="cancel"><option value="all">Any</option><option value="free">Free cancellation</option></select></div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="stay-mobile.js?v=6.8.0" defer></script>
+</body>
+</html>

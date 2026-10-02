@@ -8,7 +8,7 @@ android {
         applicationId 'com.farescout.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 680
-        versionName '6.8.0'
+        versionCode 690
+        versionName '6.9.0'
     }
 }

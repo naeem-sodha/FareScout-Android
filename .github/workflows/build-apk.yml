@@ -3,7 +3,7 @@ name: Build FareScout 6.7.1 APK
 on:
   workflow_dispatch:
   push:
-    branches: [ v671-build ]
+    branches: [ main, v671-build ]
 
 permissions:
   contents: read

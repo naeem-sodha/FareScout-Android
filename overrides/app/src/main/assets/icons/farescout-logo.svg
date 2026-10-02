@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect x="4" y="4" width="100" height="100" rx="22" fill="#071E43"/><path d="M16 78C30 58 45 51 62 48c-13 10-19 19-20 28 16-9 32-18 50-27-7 24-28 42-55 44-10 1-18-4-21-15z" fill="#0B62FF"/><path d="M20 73c11-17 24-26 38-30-11 8-19 17-24 28 16-11 32-21 50-28-10 20-28 35-48 41-7 2-13-2-16-11z" fill="#20D6FF"/><path d="m29 32 16 4 24-17c4-3 9-3 12-1 2 2 1 6-2 9L62 43l16 8 8-6 4 2-6 10 3 6-4 3-8-8-17-6-11 16 3 8-4 3-7-10-6-2 2-5 9-2 7-12-25-7z" fill="#fff"/><path d="m84 32 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#36E6FF"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="FareScout">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#0A3268"/><stop offset="1" stop-color="#04132F"/></linearGradient>
+    <linearGradient id="trail1" x1="18" y1="100" x2="104" y2="47" gradientUnits="userSpaceOnUse"><stop stop-color="#0D5CFF"/><stop offset="1" stop-color="#21D9FF"/></linearGradient>
+    <linearGradient id="trail2" x1="26" y1="94" x2="99" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#2A78FF"/><stop offset="1" stop-color="#42EAFF"/></linearGradient>
+    <linearGradient id="plane" x1="40" y1="28" x2="91" y2="87" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3ECF8"/></linearGradient>
+    <filter id="soft"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#00112D" flood-opacity=".4"/></filter>
+  </defs>
+  <rect x="9" y="9" width="110" height="110" rx="30" fill="url(#bg)" stroke="#4BA7FF" stroke-width="1.6" filter="url(#soft)"/>
+  <path d="M22 93C35 71 51 60 72 54c-14 10-24 21-29 34 20-11 40-22 64-32-10 25-32 44-59 49-12 2-21-2-26-12Z" fill="url(#trail1)"/>
+  <path d="M26 86c12-17 25-27 43-33-13 9-22 18-28 29 17-10 34-19 53-27-9 19-26 34-47 40-10 3-17-1-21-9Z" fill="url(#trail2)" opacity=".95"/>
+  <path d="M34 35l22 5 25-18c5-4 11-5 15-2 3 3 2 7-2 11L74 48l19 10 10-7 4 3-8 10 4 8-4 4-10-10-22-7-12 18 4 10-4 4-9-12-8-2 2-7 10-2 10-17-31-8Z" fill="url(#plane)"/>
+  <path d="M100 34l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5Z" fill="#29E4FF"/>
+  <circle cx="28" cy="49" r="1.5" fill="#29E4FF"/><circle cx="50" cy="92" r="1.4" fill="#29E4FF"/>
+</svg>

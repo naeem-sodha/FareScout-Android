@@ -69,7 +69,7 @@ public class MainActivity extends ComponentActivity {
             @Override public void handleOnBackPressed() { handleBack(); }
         });
         getWindow().setStatusBarColor(Color.rgb(7, 26, 61));
-        getWindow().setNavigationBarColor(Color.WHITE);
+        getWindow().setNavigationBarColor(android.os.Build.VERSION.SDK_INT >= 27 ? Color.WHITE : Color.rgb(7, 26, 61));
 
         webView = new WebView(this);
         setContentView(webView);

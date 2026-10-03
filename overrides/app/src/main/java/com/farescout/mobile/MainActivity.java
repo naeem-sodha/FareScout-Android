@@ -1,7 +1,8 @@
 package com.farescout.mobile;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -9,7 +10,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -45,7 +45,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     private static final String API_BASE = "https://api.stayapi.com";
     private static final String IGNAV_BASE = "https://ignav.com/api";
     private static final String PREFS = "farescout_secure";
@@ -55,16 +55,29 @@ public class MainActivity extends Activity {
     private static final String KEY_ALIAS_IGNAV = "farescout_ignav_key";
     private final ExecutorService io = Executors.newFixedThreadPool(3);
     private WebView webView;
+    private AuthController authController;
+    private volatile boolean destroyed = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
+        authController = new AuthController(this, this::callback);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { handleBack(); }
+        });
         getWindow().setStatusBarColor(Color.rgb(7, 26, 61));
-        getWindow().setNavigationBarColor(Color.rgb(7, 26, 61));
+        getWindow().setNavigationBarColor(android.os.Build.VERSION.SDK_INT >= 27 ? Color.WHITE : Color.rgb(7, 26, 61));
 
         webView = new WebView(this);
         setContentView(webView);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            webView.setOnApplyWindowInsetsListener((v, insets) -> {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                return insets;
+            });
+        }
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -75,7 +88,10 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.addJavascriptInterface(new NativeBridge(this), "FareScoutAndroid");
         webView.setWebChromeClient(new WebChromeClient());
@@ -83,12 +99,12 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 String scheme = u.getScheme();
-                if ("file".equalsIgnoreCase(scheme) || "about".equalsIgnoreCase(scheme)) return false;
+                if ("file".equalsIgnoreCase(scheme) && u.toString().startsWith("file:///android_asset/")) return false;
                 openExternal(u.toString());
                 return true;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url != null && (url.startsWith("file:") || url.startsWith("about:"))) return false;
+                if (url != null && url.startsWith("file:///android_asset/")) return false;
                 openExternal(url);
                 return true;
             }
@@ -97,6 +113,9 @@ public class MainActivity extends Activity {
     }
 
     private void openExternal(String url) {
+        if (url == null) return;
+        String scheme = Uri.parse(url).getScheme();
+        if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme))) return;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException e) {
@@ -104,11 +123,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed();
+    private void handleBack() {
+        if (webView == null) { finish(); return; }
+        webView.evaluateJavascript("window.FareScoutUI ? window.FareScoutUI.back() : false", value -> {
+            if (!"true".equals(value)) finish();
+        });
     }
 
     @Override protected void onDestroy() {
+        destroyed = true;
+        if (authController != null) authController.destroy();
         io.shutdownNow();
         if (webView != null) webView.destroy();
         super.onDestroy();
@@ -117,6 +141,12 @@ public class MainActivity extends Activity {
     private class NativeBridge {
         private final Context context;
         NativeBridge(Context context) { this.context = context; }
+
+        @JavascriptInterface public String getAuthStatus() { return authController.status().toString(); }
+        @JavascriptInterface public void authenticate(String id, String json) { authController.email(id, json); }
+        @JavascriptInterface public void googleSignIn(String id) { authController.google(id); }
+        @JavascriptInterface public void logout(String id) { authController.logout(id); }
+        @JavascriptInterface public void deleteAccount(String id) { authController.delete(id); }
 
         @JavascriptInterface public String getStatus() {
             try {
@@ -220,7 +250,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String deviceInfo() {
             try {
                 return new JSONObject().put("android", true).put("sdk", android.os.Build.VERSION.SDK_INT)
-                        .put("device", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID) != null).toString();
+                        .put("device", true).toString();
             } catch (Exception e) { return "{\"android\":true}"; }
         }
     }
@@ -236,6 +266,8 @@ public class MainActivity extends Activity {
         if (nights > 60) throw new Exception("Stay length must be 60 nights or less.");
         int adults = clamp(body.optInt("adults", 2), 1, 8);
         int rows = clamp(body.optInt("rows", 25), 10, 100);
+        int rooms = clamp(body.optInt("rooms", 1), 1, 8);
+        if (checkin.compareTo(new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date())) < 0) throw new Exception("Check-in cannot be in the past.");
         String currency = body.optString("currency", "INR").toUpperCase(Locale.US).replaceAll("[^A-Z]", "");
         if (currency.length() != 3) currency = "INR";
 
@@ -259,7 +291,7 @@ public class MainActivity extends Activity {
                 "&checkin=" + enc(checkin) +
                 "&checkout=" + enc(checkout) +
                 "&adults=" + adults +
-                "&rooms=1" +
+                "&rooms=" + rooms +
                 "&rows_per_page=" + rows +
                 "&offset=0&language=en-us&currency=" + enc(currency);
 
@@ -316,7 +348,7 @@ public class MainActivity extends Activity {
         JSONObject out = new JSONObject();
         out.put("ok", true).put("source", "StayAPI / Booking.com").put("destination", normalized)
                 .put("destId", destId).put("destType", destType).put("checkin", checkin).put("checkout", checkout)
-                .put("nights", nights).put("adults", adults).put("currency", currency).put("lookupUsed", lookupUsed)
+                .put("nights", nights).put("adults", adults).put("rooms", rooms).put("currency", currency).put("lookupUsed", lookupUsed)
                 .put("scanned", rows).put("totalAvailable", sorted.length()).put("results", sorted)
                 .put("best", sorted.length() > 0 ? sorted.getJSONObject(0) : JSONObject.NULL)
                 .put("cached", false).put("stale", false).put("retrievedAt", isoNow());
@@ -330,12 +362,20 @@ public class MainActivity extends Activity {
         if (!origin.matches("[A-Z]{3}") || !destination.matches("[A-Z]{3}")) throw new Exception("Use 3-letter airport codes, for example AMD and SIN.");
         String departure = body.optString("departureDate", "").trim();
         String tripType = body.optString("tripType", "roundtrip").trim();
+        if (!("roundtrip".equals(tripType) || "oneway".equals(tripType))) throw new Exception("Choose one way or round trip.");
+        if (origin.equals(destination)) throw new Exception("Departure and destination must be different.");
         String returnDate = body.optString("returnDate", "").trim();
         int adults = clamp(body.optInt("adults", 1), 1, 9);
         String cabin = body.optString("cabin", "economy").toLowerCase(Locale.US);
         boolean directOnly = body.optBoolean("directOnly", false);
         if (!departure.matches("\\d{4}-\\d{2}-\\d{2}")) throw new Exception("Select a valid departure date.");
         if ("roundtrip".equals(tripType) && !returnDate.matches("\\d{4}-\\d{2}-\\d{2}")) throw new Exception("Select a valid return date.");
+
+        SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.US); df.setLenient(false);
+        Date departDate = df.parse(departure);
+        if (departDate == null || !df.format(departDate).equals(departure) || departure.compareTo(df.format(new Date())) < 0) throw new Exception("Choose a valid future departure date.");
+        if ("roundtrip".equals(tripType) && nights(departure, returnDate) < 1) throw new Exception("Return must be after departure.");
+        if (!("economy".equals(cabin) || "premium_economy".equals(cabin) || "business".equals(cabin) || "first".equals(cabin))) throw new Exception("Choose a supported cabin class.");
 
         JSONObject req = new JSONObject().put("origin", origin).put("destination", destination)
                 .put("departure_date", departure).put("adults", adults).put("cabin_class", cabin).put("market", "IN")
@@ -353,6 +393,9 @@ public class MainActivity extends Activity {
             JSONObject out=it.optJSONObject("outbound");
             JSONArray segs=out==null?null:out.optJSONArray("segments"); if(segs==null||segs.length()==0) continue;
             JSONObject firstSeg=segs.optJSONObject(0), lastSeg=segs.optJSONObject(segs.length()-1); if(firstSeg==null||lastSeg==null) continue;
+            JSONObject inboundRequired=it.optJSONObject("inbound");
+            JSONArray requiredSegments=inboundRequired==null?null:inboundRequired.optJSONArray("segments");
+            if ("roundtrip".equals(tripType) && (requiredSegments==null || requiredSegments.length()==0)) continue;
             JSONObject r=new JSONObject();
             r.put("id", it.optString("ignav_id", ""));
             r.put("price", amount); r.put("currency", price.optString("currency", "INR"));
@@ -368,7 +411,10 @@ public class MainActivity extends Activity {
             r.put("durationMinutes", out.optInt("duration_minutes",0));
             JSONObject inbound=it.optJSONObject("inbound"); JSONArray ins=inbound==null?null:inbound.optJSONArray("segments");
             if(ins!=null&&ins.length()>0){ JSONObject a=ins.optJSONObject(0),z=ins.optJSONObject(ins.length()-1); if(a!=null&&z!=null){r.put("returnDepart",a.optString("departure_time_local","").replace("T"," "));r.put("returnArrive",z.optString("arrival_time_local","").replace("T"," "));r.put("returnStops",Math.max(0,ins.length()-1));r.put("returnDurationMinutes",inbound.optInt("duration_minutes",0));}}
-            r.put("bookingUrl", googleFlightsUrl(origin,destination,departure,"roundtrip".equals(tripType)?returnDate:""));
+            String providerUrl = first(it.optString("booking_url", ""), it.optString("deep_link", ""));
+            if (!providerUrl.startsWith("https://")) providerUrl = googleFlightsUrl(origin,destination,departure,"roundtrip".equals(tripType)?returnDate:"") + "&adults=" + adults + "&cabin=" + enc(cabin);
+            r.put("bookingUrl", providerUrl);
+            if (it.has("checked_baggage_included")) r.put("checkedBaggage", it.optBoolean("checked_baggage_included", false));
             results.put(r);
         }
         java.util.List<JSONObject> sorted=new java.util.ArrayList<>(); for(int i=0;i<results.length();i++) sorted.add(results.getJSONObject(i));
@@ -381,7 +427,7 @@ public class MainActivity extends Activity {
         HttpURLConnection c=null;
         try{
             c=(HttpURLConnection)new URL(urlString).openConnection(); c.setRequestMethod("POST"); c.setConnectTimeout(timeoutMs); c.setReadTimeout(timeoutMs); c.setDoOutput(true);
-            c.setRequestProperty("Accept","application/json"); c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("X-Api-Key",apiKey); c.setRequestProperty("User-Agent","FareScout-Android/6.9.0");
+            c.setRequestProperty("Accept","application/json"); c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("X-Api-Key",apiKey); c.setRequestProperty("User-Agent","FareScout-Android/7.0.0");
             byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8); c.getOutputStream().write(bytes);
             int code=c.getResponseCode(); InputStream is=code>=200&&code<300?c.getInputStream():c.getErrorStream(); String text=readAll(is);
             if(code<200||code>=300){String msg=text;try{JSONObject e=new JSONObject(text);msg=first(nestedString(e,"error","message"),e.optString("message",""),e.optString("error",""),"Provider returned HTTP "+code);}catch(Exception ignored){} throw new Exception("HTTP "+code+": "+msg);}
@@ -403,7 +449,7 @@ public class MainActivity extends Activity {
             c.setReadTimeout(timeoutMs);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("x-api-key", apiKey);
-            c.setRequestProperty("User-Agent", "FareScout-Android/6.7.0");
+            c.setRequestProperty("User-Agent", "FareScout-Android/7.0.0");
             int code = c.getResponseCode();
             InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
             String text = readAll(is);
@@ -429,7 +475,7 @@ public class MainActivity extends Activity {
 
     private void callback(String requestId, JSONObject out) {
         final String js = "window.FareScoutNative&&window.FareScoutNative.resolve(" + JSONObject.quote(requestId == null ? "" : requestId) + "," + out.toString() + ");";
-        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+        runOnUiThread(() -> { if (!destroyed && webView != null) webView.evaluateJavascript(js, null); });
     }
 
     private JSONObject errorJson(String message) {
@@ -470,7 +516,7 @@ public class MainActivity extends Activity {
     private static String enc(String x) throws Exception { return URLEncoder.encode(x == null ? "" : x, "UTF-8"); }
     private static int clamp(int x, int lo, int hi) { return Math.max(lo, Math.min(hi, x)); }
     private static String first(String... xs) { for (String x : xs) if (x != null && !x.trim().isEmpty()) return x.trim(); return ""; }
-    private static String classify(String text) { return text.toLowerCase(Locale.US).matches(".*(dorm|hostel|capsule|pod|backpacker|bunk).*") ? "hostel" : "stay"; }
+    private static String classify(String text) { String t = text.toLowerCase(Locale.US); if(t.matches(".*(capsule|pod).*")) return "capsule"; if(t.matches(".*(dorm|hostel|backpacker|bunk).*")) return "hostel"; if(t.contains("hotel")) return "hotel"; return "stay"; }
     private static boolean truthy(JSONObject o, String k) { return o.optBoolean(k, false) || o.optInt(k, 0) != 0 || "true".equalsIgnoreCase(o.optString(k, "")); }
     private static double number(JSONObject o, String k) { return o.has(k) ? o.optDouble(k, Double.NaN) : Double.NaN; }
     private static double nestedNumber(JSONObject o, String obj, String k) { JSONObject x = o.optJSONObject(obj); return x == null ? Double.NaN : x.optDouble(k, Double.NaN); }
@@ -486,8 +532,8 @@ public class MainActivity extends Activity {
     private static String isoNow() { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US); f.setTimeZone(TimeZone.getTimeZone("UTC")); return f.format(new Date()); }
     private static String friendly(Exception e) {
         String m = e.getMessage() == null ? "Request failed." : e.getMessage();
-        if (m.contains("HTTP 401") || m.contains("HTTP 403")) return "StayAPI rejected this API key. Check or rotate the key.";
-        if (m.contains("timed out") || m.contains("timeout")) return "Live provider took too long. Try Fast · 25 stays again.";
+        if (m.contains("HTTP 401") || m.contains("HTTP 403")) return "The provider rejected this API key. Check or rotate the key.";
+        if (m.contains("timed out") || m.contains("timeout")) return "The live provider took too long. Retry the request or use a direct comparison link.";
         return m;
     }
 

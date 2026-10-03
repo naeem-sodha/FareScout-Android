@@ -13,7 +13,11 @@ android {
         applicationId 'com.farescout.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 671
-        versionName '6.7.1'
+        versionCode 700
+        versionName '7.0.0'
     }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.2.0'
 }

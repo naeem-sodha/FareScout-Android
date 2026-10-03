@@ -1,7 +1,8 @@
 package com.farescout.mobile;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -45,7 +46,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     private static final String API_BASE = "https://api.stayapi.com";
     private static final String IGNAV_BASE = "https://ignav.com/api";
     private static final String PREFS = "farescout_secure";
@@ -64,8 +65,11 @@ public class MainActivity extends Activity {
         androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
         authController = new AuthController(this, this::callback);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { handleBack(); }
+        });
         getWindow().setStatusBarColor(Color.rgb(7, 26, 61));
-        getWindow().setNavigationBarColor(Color.rgb(7, 26, 61));
+        getWindow().setNavigationBarColor(Color.WHITE);
 
         webView = new WebView(this);
         setContentView(webView);
@@ -120,8 +124,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override public void onBackPressed() {
-        if (webView == null) { super.onBackPressed(); return; }
+    private void handleBack() {
+        if (webView == null) { finish(); return; }
         webView.evaluateJavascript("window.FareScoutUI ? window.FareScoutUI.back() : false", value -> {
             if (!"true".equals(value)) { if (webView.canGoBack()) webView.goBack(); else finish(); }
         });

@@ -31,10 +31,19 @@ public class NativeFlowTest {
     }
     private void ready(ActivityScenario<MainActivity> scenario) throws Exception {
         for (int i=0; i<150; i++) {
-            if ("true".equals(js(scenario, "!!window.FareScoutUI && !!document.querySelector('#app > *')"))) return;
+            if ("true".equals(js(scenario, "document.readyState === 'complete' && !!window.FareScoutUI && !!document.querySelector('#app > *')"))) return;
             Thread.sleep(100);
         }
         fail("FareScout did not render in the actual Android WebView");
+    }
+    private void eventually(ActivityScenario<MainActivity> scenario, String script) throws Exception {
+        String actual="";
+        for(int i=0;i<100;i++) {
+            actual=js(scenario,script);
+            if("true".equals(actual)) return;
+            Thread.sleep(100);
+        }
+        fail("WebView condition did not settle: " + script + "; last result=" + actual);
     }
     @Test public void onboardingNavigationAndKeystoreSurviveRecreation() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
@@ -58,11 +67,11 @@ public class NativeFlowTest {
             assertTrue("Ciphertext and IV must be present",stored.contains("."));
             scenario.recreate(); ready(scenario);
             assertEquals("true",js(scenario,"JSON.parse(FareScoutAndroid.getFlightStatus()).configured"));
-            assertEquals("true",js(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)"));
+            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)");
             js(scenario,"document.querySelector('.nav [data-screen=\"more\"]').click()");
             scenario.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
             for(int i=0;i<30;i++){if("true".equals(js(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)")))break;Thread.sleep(100);}
-            assertEquals("true",js(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)"));
+            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)");
             js(scenario,"localStorage.clear()");
         } finally { context.getSharedPreferences("farescout_secure",Context.MODE_PRIVATE).edit().clear().commit(); }
     }

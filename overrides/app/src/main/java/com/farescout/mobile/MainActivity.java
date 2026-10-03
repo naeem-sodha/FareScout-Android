@@ -127,7 +127,7 @@ public class MainActivity extends ComponentActivity {
     private void handleBack() {
         if (webView == null) { finish(); return; }
         webView.evaluateJavascript("window.FareScoutUI ? window.FareScoutUI.back() : false", value -> {
-            if (!"true".equals(value)) { if (webView.canGoBack()) webView.goBack(); else finish(); }
+            if (!"true".equals(value)) finish();
         });
     }
 

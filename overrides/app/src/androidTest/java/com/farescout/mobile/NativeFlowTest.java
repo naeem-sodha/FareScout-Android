@@ -67,11 +67,11 @@ public class NativeFlowTest {
             assertTrue("Ciphertext and IV must be present",stored.contains("."));
             scenario.recreate(); ready(scenario);
             assertEquals("true",js(scenario,"JSON.parse(FareScoutAndroid.getFlightStatus()).configured"));
-            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)");
+            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active')");
             js(scenario,"document.querySelector('.nav [data-screen=\"more\"]').click()");
             scenario.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
-            for(int i=0;i<30;i++){if("true".equals(js(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)")))break;Thread.sleep(100);}
-            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active)");
+            for(int i=0;i<30;i++){if("true".equals(js(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active')")))break;Thread.sleep(100);}
+            eventually(scenario,"!!document.querySelector('.nav [data-screen=\"home\"].active')");
             js(scenario,"localStorage.clear()");
         } finally { context.getSharedPreferences("farescout_secure",Context.MODE_PRIVATE).edit().clear().commit(); }
     }

@@ -119,7 +119,8 @@ jobs:
           target: google_apis
           working-directory: android
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace || { mkdir -p app/build/reports/androidTests/connected; adb logcat -d > app/build/reports/androidTests/connected/emulator-failure-logcat.txt; exit 1; }
       - name: Upload native smoke reports
         if: always()
         uses: actions/upload-artifact@v4

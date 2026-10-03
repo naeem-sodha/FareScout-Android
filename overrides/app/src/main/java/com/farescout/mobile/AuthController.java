@@ -12,6 +12,8 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.FirebaseApp;
@@ -109,7 +111,9 @@ final class AuthController {
                             } catch (Exception e) { respond(id, false, "Could not verify the Google sign-in response."); }
                         }
                         @Override public void onError(GetCredentialException e) {
-                            respond(id, false, "Google sign-in was cancelled or unavailable. Check your Google account and Firebase signing fingerprints.");
+                            if (e instanceof NoCredentialException) respond(id, false, "No Google sign-in credential is available. Add a Google account on this phone or use email sign-in, and check the Firebase signing configuration.");
+                            else if (e instanceof GetCredentialCancellationException) respond(id, false, "Google sign-in cancelled. You can try again or use email sign-in.");
+                            else respond(id, false, "Google sign-in is unavailable. Check your Google account and Firebase signing fingerprints.");
                         }
                     });
         });

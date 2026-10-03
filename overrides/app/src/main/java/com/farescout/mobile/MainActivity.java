@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -251,7 +250,7 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface public String deviceInfo() {
             try {
                 return new JSONObject().put("android", true).put("sdk", android.os.Build.VERSION.SDK_INT)
-                        .put("device", Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID) != null).toString();
+                        .put("device", true).toString();
             } catch (Exception e) { return "{\"android\":true}"; }
         }
     }

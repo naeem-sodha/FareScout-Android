@@ -1,97 +1,91 @@
-name: Build FareScout 6.9.0 APK
-
+name: Build and validate FareScout 7.0.0
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
-
+    branches: [main, 'codex/**']
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
-
 jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: npm install --ignore-scripts && npx playwright install --with-deps chromium
+      - name: Validate JavaScript, discovery logic and UI flows
+        run: |
+          node --check overrides/app/src/main/assets/app.js
+          npm test
+          npm run test:ui
+      - name: Upload previews and honest UI test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FareScout-7.0.0-Screenshots-and-UI-Tests
+          path: output/preview/
+          if-no-files-found: warn
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
+      RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+      FARESCOUT_STORE_PASSWORD: ${{ secrets.FARESCOUT_STORE_PASSWORD }}
+      FARESCOUT_KEY_ALIAS: ${{ secrets.FARESCOUT_KEY_ALIAS }}
+      FARESCOUT_KEY_PASSWORD: ${{ secrets.FARESCOUT_KEY_PASSWORD }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Reconstruct Android base
+      - uses: actions/checkout@v4
+      - name: Prepare existing Android base with editable overlays
+        run: python3 tools/prepare-android.py
+      - name: Configure Firebase and optional release signing
         run: |
-          {
-            head -c 9000 buildsrc671c/src.b64.part00
-            cat buildsrc671c/src.b64.part01
-            head -c 9000 buildsrc671c/src.b64.part02
-            cat buildsrc671c/src.b64.part03
-            cat buildsrc671c/src.b64.part04
-            cat buildsrc671c/src.b64.part05
-            cat buildsrc671c/src.b64.part06
-            cat buildsrc671c/src.b64.part07
-            cat buildsrc671c/src.b64.part08
-            cat buildsrc671c/src.b64.part09
-          } > farescout-base.b64
-          base64 --decode farescout-base.b64 > farescout-base.zip
-          mkdir -p android
-          unzip -q farescout-base.zip -d android
-          test -f android/settings.gradle
-          test -f android/app/build.gradle
-
-      - name: Apply FareScout 6.9.0 redesign
-        run: |
-          cp overrides/app/build.gradle android/app/build.gradle
-          cp overrides/app/src/main/java/com/farescout/mobile/MainActivity.java android/app/src/main/java/com/farescout/mobile/MainActivity.java
-          cp overrides/app/src/main/assets/index.html android/app/src/main/assets/index.html
-          cp overrides/app/src/main/assets/flights.html android/app/src/main/assets/flights.html
-          cp overrides/app/src/main/assets/stay-mobile.js android/app/src/main/assets/stay-mobile.js
-          cp overrides/app/src/main/assets/flight-mobile.js android/app/src/main/assets/flight-mobile.js
-          cp overrides/app/src/main/assets/stay-mobile.css android/app/src/main/assets/stay-mobile.css
-          mkdir -p android/app/src/main/assets/icons android/app/src/main/res/drawable
-          cp overrides/app/src/main/assets/icons/farescout-logo.svg android/app/src/main/assets/icons/farescout-logo.svg
-          rm -f android/app/src/main/res/drawable/farescout_icon.png
-          cp overrides/app/src/main/res/drawable/farescout_icon.xml android/app/src/main/res/drawable/farescout_icon.xml
-          cp overrides/app/src/main/res/values/styles.xml android/app/src/main/res/values/styles.xml
-          grep -q "FareScout · Flights" android/app/src/main/assets/flights.html
-          grep -q "Stay smarter" android/app/src/main/assets/index.html
-          grep -q "versionCode 690" android/app/build.gradle
-          grep -q "searchFlightsNative" android/app/src/main/java/com/farescout/mobile/MainActivity.java
-          grep -q "location.href='flights.html'" android/app/src/main/assets/stay-mobile.js
-          test -f android/app/src/main/assets/flights.html
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v5
+          python3 - <<'PY'
+          import os, pathlib, base64, json
+          config = os.getenv('FIREBASE_CONFIG_JSON', '')
+          if config:
+              json.loads(config)
+              pathlib.Path('android/app/google-services.json').write_text(config)
+          signing = os.getenv('RELEASE_KEYSTORE_B64', '')
+          if signing:
+              target = pathlib.Path(os.environ['RUNNER_TEMP']) / 'farescout-release.jks'
+              target.write_bytes(base64.b64decode(signing))
+              with open(os.environ['GITHUB_ENV'], 'a') as f:
+                  f.write('FARESCOUT_KEYSTORE_PATH=' + str(target) + '\n')
+          PY
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Install Android SDK 35
+      - name: Install Android build platform
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
-
-      - name: Build installable APK
+          gradle-version: '8.13'
+      - name: Build debug APK and validate release shrinker and bundle
         working-directory: android
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
-
-      - name: Verify and prepare APK
+        run: gradle :app:assembleDebug :app:bundleRelease :app:lintDebug :app:signingReport --no-daemon --stacktrace
+      - name: Prepare test APK and signing fingerprints
         run: |
-          test -f android/app/build/outputs/apk/debug/app-debug.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk FareScout-6.9.0-Android.apk
-          ls -lh FareScout-6.9.0-Android.apk
-
-      - name: Upload APK artifact
+          mkdir -p output/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk output/android/FareScout-7.0.0-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs output/android/FareScout-7.0.0-debug.apk > output/android/debug-signing-fingerprints.txt
+          cp android/app/build/reports/lint-results-debug.html output/android/lint-results.html
+          if [ -n "$FARESCOUT_KEYSTORE_PATH" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab output/android/FareScout-7.0.0-signed-release.aab
+          fi
+      - name: Upload APK, fingerprints and build reports
         uses: actions/upload-artifact@v4
         with:
-          name: FareScout-6.9.0-Android-APK
-          path: FareScout-6.9.0-Android.apk
+          name: FareScout-7.0.0-Android-APK
+          path: output/android/
           if-no-files-found: error
           retention-days: 30

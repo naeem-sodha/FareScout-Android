@@ -1,0 +1,7 @@
+{
+  "name": "farescout-android-ui",
+  "private": true,
+  "version": "7.0.0",
+  "scripts": {"test": "node --test tests/core.test.cjs", "test:ui": "node tests/ui-smoke.cjs"},
+  "devDependencies": {"playwright": "1.58.2"}
+}

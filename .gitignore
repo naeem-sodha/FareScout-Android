@@ -1,0 +1,11 @@
+android/
+node_modules/
+playwright-report/
+test-results/
+output/
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties
+google-services.json

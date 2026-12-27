@@ -351,11 +351,12 @@ public class MainActivity extends Activity {
             JSONObject price=it.optJSONObject("price"); double amount=price==null?Double.NaN:price.optDouble("amount",Double.NaN);
             if(!Double.isFinite(amount)||amount<=0) continue;
             JSONObject out=it.optJSONObject("outbound");
-            JSONArray segs=out==null?null:out.optJSONArray("segments"); if(segs==null||segs.length()==0) continue;
+            JSONArray segs=out==null?null:out.optJSONArray("segments"); if(segs==null||segs.length()==0 || (directOnly && segs.length()!=1)) continue;
             JSONObject firstSeg=segs.optJSONObject(0), lastSeg=segs.optJSONObject(segs.length()-1); if(firstSeg==null||lastSeg==null) continue;
             JSONObject r=new JSONObject();
             r.put("id", it.optString("ignav_id", ""));
-            r.put("price", amount); r.put("currency", price.optString("currency", "INR"));
+            r.put("price", amount); r.put("currency", price.optString("currency", "").trim().toUpperCase(Locale.US));
+            if (!r.optString("currency").matches("[A-Z]{3}")) continue;
             r.put("verified", "verified".equalsIgnoreCase(price.optString("status", "")));
             r.put("airline", first(firstSeg.optString("marketing_carrier_name", ""), firstSeg.optString("operating_carrier_name", ""), firstSeg.optString("marketing_carrier_code", ""), "Airline"));
             r.put("airlineCode", first(firstSeg.optString("marketing_carrier_code", ""), firstSeg.optString("operating_carrier_code", "")));
@@ -367,12 +368,13 @@ public class MainActivity extends Activity {
             r.put("stops", Math.max(0,segs.length()-1));
             r.put("durationMinutes", out.optInt("duration_minutes",0));
             JSONObject inbound=it.optJSONObject("inbound"); JSONArray ins=inbound==null?null:inbound.optJSONArray("segments");
+            if ("roundtrip".equals(tripType) && (ins == null || ins.length()==0 || (directOnly && ins.length()!=1))) continue;
             if(ins!=null&&ins.length()>0){ JSONObject a=ins.optJSONObject(0),z=ins.optJSONObject(ins.length()-1); if(a!=null&&z!=null){r.put("returnDepart",a.optString("departure_time_local","").replace("T"," "));r.put("returnArrive",z.optString("arrival_time_local","").replace("T"," "));r.put("returnStops",Math.max(0,ins.length()-1));r.put("returnDurationMinutes",inbound.optInt("duration_minutes",0));}}
             r.put("bookingUrl", googleFlightsUrl(origin,destination,departure,"roundtrip".equals(tripType)?returnDate:""));
             results.put(r);
         }
         java.util.List<JSONObject> sorted=new java.util.ArrayList<>(); for(int i=0;i<results.length();i++) sorted.add(results.getJSONObject(i));
-        java.util.Collections.sort(sorted,(a,b)->Double.compare(a.optDouble("price",Double.MAX_VALUE),b.optDouble("price",Double.MAX_VALUE)));
+        java.util.Collections.sort(sorted,(a,b)->{String ca=a.optString("currency"), cb=b.optString("currency"); if (ca.equals(cb)) return Double.compare(a.optDouble("price",Double.MAX_VALUE),b.optDouble("price",Double.MAX_VALUE)); if ("INR".equals(ca)) return -1; if ("INR".equals(cb)) return 1; return ca.compareTo(cb);});
         JSONArray finalRows=new JSONArray(); for(int i=0;i<Math.min(30,sorted.size());i++) finalRows.put(sorted.get(i));
         return new JSONObject().put("ok",true).put("results",finalRows).put("origin",origin).put("destination",destination).put("departureDate",departure).put("returnDate",returnDate).put("tripType",tripType).put("count",finalRows.length());
     }

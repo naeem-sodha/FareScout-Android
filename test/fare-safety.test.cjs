@@ -1,0 +1,10 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {validate,compare,searchUrl,date}=require('../overrides/app/src/main/assets/fare-safety.js');
+const q={origin:'BOM',destination:'BKK',departureDate:'2026-12-28',returnDate:'2027-01-03',tripType:'oneway',adults:1,cabin:'business',directOnly:true};
+const row={origin:'BOM',destination:'BKK',depart:'2026-12-28 07:30',price:50000,currency:'INR',stops:0};
+test('valid route',()=>a.equal(validate(q,'2026-12-27'),q));
+test('reject invalid dates, same airport, impossible passengers',()=>{for(const patch of [{departureDate:'2026-02-30'},{departureDate:'2026-12-26'},{destination:'BOM'},{adults:0},{cabin:'unknown'}])a.throws(()=>validate({...q,...patch},'2026-12-27'));a.equal(date('2028-02-29'),true);a.equal(date('2027-02-29'),false)});
+test('no-stop means confirmed zero stops',()=>a.deepEqual(compare([row,{...row,stops:1},{...row,stops:undefined},{...row,stops:'0'}],q),[row]));
+test('exact date and airport',()=>a.deepEqual(compare([row,{...row,depart:'2026-12-29 07:30'},{...row,destination:'DMK'}],q),[row]));
+test('round-trip requires both directions and correct dates',()=>{const r={...row,returnStops:0,returnDepart:'2027-01-03 18:00'};a.deepEqual(compare([r,row,{...r,returnStops:1},{...r,returnDepart:'2027-01-04 18:00'}],{...q,tripType:'roundtrip'}),[r]);});
+test('rank within currency only, reject missing or invalid quote',()=>{const low={...row,price:40000},usd={...row,price:100,currency:'USD'};a.deepEqual(compare([usd,row,low,{...row,currency:''},{...row,price:0}],q),[low,row,usd]);});
+test('comparison link preserves search criteria',()=>{const u=new URL(searchUrl(q));a.equal(u.hostname,'www.google.com');for(const s of ['business','nonstop','BOM','BKK','2026-12-28','1 adult'])a.ok(u.searchParams.get('q').includes(s));});

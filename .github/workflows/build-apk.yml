@@ -19,6 +19,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test comparison rules
+        run: node --test test/fare-safety.test.cjs
+
       - name: Reconstruct Android base
         run: |
           {
@@ -47,6 +50,7 @@ jobs:
           cp overrides/app/src/main/assets/flights.html android/app/src/main/assets/flights.html
           cp overrides/app/src/main/assets/stay-mobile.js android/app/src/main/assets/stay-mobile.js
           cp overrides/app/src/main/assets/flight-mobile.js android/app/src/main/assets/flight-mobile.js
+          cp overrides/app/src/main/assets/fare-safety.js android/app/src/main/assets/fare-safety.js
           cp overrides/app/src/main/assets/stay-mobile.css android/app/src/main/assets/stay-mobile.css
           mkdir -p android/app/src/main/assets/icons android/app/src/main/res/drawable
           cp overrides/app/src/main/assets/icons/farescout-logo.svg android/app/src/main/assets/icons/farescout-logo.svg
